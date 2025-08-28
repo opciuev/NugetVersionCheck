@@ -1,0 +1,142 @@
+<Window x:Class="NugetVersionCheck.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NuGet Version Checker" Height="700" Width="1200"
+        WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#2E3440" Padding="20">
+            <TextBlock Text="NuGet Package Version Checker" 
+                       FontSize="24" FontWeight="Bold" 
+                       Foreground="White" HorizontalAlignment="Center"/>
+        </Border>
+        
+        <!-- Controls -->
+        <Grid Grid.Row="1" Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- First row: Directory selection -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
+                <TextBlock Text="Project Directory:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBox x:Name="DirectoryTextBox" Width="400" Height="30" VerticalAlignment="Center" Margin="0,0,10,0"
+                         TextChanged="DirectoryTextBox_TextChanged"/>
+                <Button x:Name="BrowseButton" Content="Browse..." Width="80" Height="30" Click="BrowseButton_Click"/>
+                <Button x:Name="CheckButton" Content="Check Packages" Width="120" Height="30" Margin="20,0,0,0"
+                        Click="CheckButton_Click" IsEnabled="False"/>
+                <Button x:Name="ExportButton" Content="Export Report" Width="100" Height="30" Margin="10,0,0,0"
+                        Click="ExportButton_Click" IsEnabled="False"/>
+            </StackPanel>
+
+            <!-- Second row: Package operations -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox x:Name="SelectAllCheckBox" Content="Select All" VerticalAlignment="Center"
+                          Checked="SelectAllCheckBox_Checked" Unchecked="SelectAllCheckBox_Unchecked"/>
+                <CheckBox x:Name="CreateBackupCheckBox" Content="Create Backup" VerticalAlignment="Center"
+                          Margin="20,0,0,0" IsChecked="True"
+                          ToolTip="Create backup files before updating packages"/>
+                <Button x:Name="UpdateSelectedButton" Content="Update Selected" Width="120" Height="30"
+                        Margin="20,0,0,0" Click="UpdateSelectedButton_Click" IsEnabled="False"/>
+                <Button x:Name="DeleteBackupButton" Content="Delete Backup" Width="120" Height="30"
+                        Margin="10,0,0,0" Click="DeleteBackupButton_Click" IsEnabled="False"/>
+                <TextBlock x:Name="SelectedCountText" Text="" VerticalAlignment="Center" Margin="20,0,0,0"
+                           FontWeight="Bold" Foreground="#5E81AC"/>
+            </StackPanel>
+        </Grid>
+        
+        <!-- Results -->
+        <ListView x:Name="ResultsListView" Grid.Row="2" Margin="20"
+                  SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Width="40">
+                        <GridViewColumn.Header>
+                            <CheckBox x:Name="HeaderCheckBox" Checked="HeaderCheckBox_Checked"
+                                      Unchecked="HeaderCheckBox_Unchecked"
+                                      HorizontalAlignment="Center"/>
+                        </GridViewColumn.Header>
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected}"
+                                          Checked="ItemCheckBox_Checked"
+                                          Unchecked="ItemCheckBox_Unchecked"
+                                          HorizontalAlignment="Center"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="Project" Width="180" DisplayMemberBinding="{Binding ProjectName}"/>
+                    <GridViewColumn Header="Package Name" Width="220" DisplayMemberBinding="{Binding PackageName}"/>
+                    <GridViewColumn Header="Current Version" Width="120" DisplayMemberBinding="{Binding CurrentVersion}"/>
+                    <GridViewColumn Header="Latest Version" Width="120" DisplayMemberBinding="{Binding LatestVersion}"/>
+                    <GridViewColumn Header="Status" Width="100">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Status}" FontWeight="Bold">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <Trigger Property="Text" Value="Outdated">
+                                                    <Setter Property="Foreground" Value="Red"/>
+                                                </Trigger>
+                                                <Trigger Property="Text" Value="Up to date">
+                                                    <Setter Property="Foreground" Value="Green"/>
+                                                </Trigger>
+                                                <Trigger Property="Text" Value="Error">
+                                                    <Setter Property="Foreground" Value="Orange"/>
+                                                </Trigger>
+                                                <Trigger Property="Text" Value="Prerelease → Stable">
+                                                    <Setter Property="Foreground" Value="Blue"/>
+                                                </Trigger>
+                                                <Trigger Property="Text" Value="Prerelease">
+                                                    <Setter Property="Foreground" Value="Purple"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="Release Date" Width="120" DisplayMemberBinding="{Binding ReleaseDateFormatted}"/>
+                    <GridViewColumn Header="NuGet" Width="80">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="📦 NuGet"
+                                        Click="LinkButton_Click"
+                                        Tag="{Binding PackageName}"
+                                        ToolTip="Open NuGet package page"
+                                        Style="{StaticResource LinkButtonStyle}"
+                                        Height="22" Width="65" FontSize="9"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="Description" Width="250" DisplayMemberBinding="{Binding Description}"/>
+                </GridView>
+            </ListView.View>
+        </ListView>
+        
+        <!-- Progress Bar -->
+        <ProgressBar x:Name="ProgressBar" Grid.Row="3" Height="20" Margin="20,10" 
+                     Visibility="Collapsed"/>
+        
+        <!-- Status Bar -->
+        <StatusBar Grid.Row="4" Height="30">
+            <StatusBarItem>
+                <TextBlock x:Name="StatusText" Text="Ready"/>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <TextBlock x:Name="CountText" Text=""/>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
